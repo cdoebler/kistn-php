@@ -118,7 +118,7 @@ CollectorInterface
 
 InventoryPayload
 ├── Package[]          (name, version, is_direct, is_dev, is_child, depth, source_url, available_version, author)
-├── Finding[]          (package_name, package_version, advisory_id, severity)
+├── Finding[]          (package_name, package_version, advisory_id, severity, title, cve_id)
 └── privatePackages[]  (slugs confirmed absent from advisory DBs)
 ```
 

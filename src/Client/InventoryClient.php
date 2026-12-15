@@ -80,6 +80,8 @@ class InventoryClient implements InventoryClientInterface
                         'package_version' => $f->packageVersion,
                         'advisory_id'     => $f->advisoryId,
                         'severity'        => $f->severity,
+                        'title'           => $f->title,
+                        'cve_id'          => $f->cveId,
                     ],
                     $payload->findings,
                 ),

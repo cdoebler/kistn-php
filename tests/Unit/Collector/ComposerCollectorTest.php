@@ -45,6 +45,8 @@ test('ComposerCollector parses findings from audit output', function () use ($fi
                     'packageName' => 'guzzlehttp/guzzle',
                     'affectedVersions' => '>=7.0,<7.8.1',
                     'severity' => 'high',
+                    'title' => 'Cookie leak on cross-domain redirect',
+                    'cve' => 'CVE-2024-12345',
                 ],
             ],
         ],
@@ -60,13 +62,15 @@ test('ComposerCollector parses findings from audit output', function () use ($fi
     expect($payload->findings)->toHaveCount(1);
     expect($payload->findings[0]->advisoryId)->toBe('GHSA-xxxx-yyyy-zzzz');
     expect($payload->findings[0]->severity)->toBe('high');
+    expect($payload->findings[0]->title)->toBe('Cookie leak on cross-domain redirect');
+    expect($payload->findings[0]->cveId)->toBe('CVE-2024-12345');
 });
 
 test('ComposerCollector maps a missing severity to one the server accepts', function () use ($fixturesDir) {
     $auditJson = json_encode([
         'advisories' => [
             'guzzlehttp/guzzle' => [
-                ['advisoryId' => 'PKSA-xxxx', 'packageName' => 'guzzlehttp/guzzle', 'affectedVersions' => '<7.8.1', 'severity' => null],
+                ['advisoryId' => 'PKSA-xxxx', 'packageName' => 'guzzlehttp/guzzle', 'affectedVersions' => '<7.8.1', 'severity' => null, 'cve' => null],
             ],
         ],
     ]);
@@ -77,7 +81,10 @@ test('ComposerCollector maps a missing severity to one the server accepts', func
         runner: makeProcessRunner($auditJson, 1),
     );
 
-    expect($collector->collect()->findings[0]->severity)->toBe('low');
+    $finding = $collector->collect()->findings[0];
+    expect($finding->severity)->toBe('low');
+    expect($finding->title)->toBeNull();
+    expect($finding->cveId)->toBeNull();
 });
 
 test('ComposerCollector returns empty findings on audit binary failure', function () use ($fixturesDir) {

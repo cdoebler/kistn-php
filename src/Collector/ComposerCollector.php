@@ -110,6 +110,8 @@ class ComposerCollector implements CollectorInterface
                     packageVersion: $this->resolveAffectedVersion($affectedVersions) ?: 'unknown',
                     advisoryId: $advisoryId,
                     severity: Finding::normalizeSeverity($advisory['severity'] ?? null),
+                    title: is_string($advisory['title'] ?? null) ? $advisory['title'] : null,
+                    cveId: is_string($advisory['cve'] ?? null) ? $advisory['cve'] : null,
                 );
             }
         }

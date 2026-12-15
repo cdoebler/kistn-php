@@ -201,6 +201,8 @@ test('findings hash cache is updated after findings-only push', function () {
         'package_name'    => 'vendor/pkg',
         'package_version' => '1.0.0',
         'severity'        => 'high',
+        'title'           => null,
+        'cve_id'          => null,
     ]]));
 
     expect($cache->getFindingsHash('composer'))->toBe($expectedFindingsHash);
@@ -577,5 +579,27 @@ test('multiple collectors bundle into a single push call', function () {
     (new InventoryPusher($client, [$composerCollector, $npmCollector], $cache))->pushAll();
 
     expect($pushCallCount)->toBe(1);
+    unlink($cachePath);
+});
+
+test('findings change when only the advisory title changes, so a push is sent', function () {
+    $pushCalls = [];
+    $cachePath = pusherMakeCachePath();
+    $cache = new LocalHashCache($cachePath);
+    $package = new Package('vendor/pkg', '1.0.0', 'composer', true, 0);
+    $withTitle = fn (?string $title): InventoryPayload => new InventoryPayload(
+        [$package],
+        [new \Kistn\Dto\Finding('vendor/pkg', '1.0.0', 'PKSA-0001', 'high', $title, 'CVE-2024-12345')],
+    );
+    $serverHash = (new \Kistn\HashComputer())->compute($withTitle(null));
+    $client = pusherMakeClient($pushCalls, $serverHash);
+    $cache->set('composer', 'sha256:same');
+
+    (new InventoryPusher($client, [pusherMakeCollector('composer', $withTitle(null), 'sha256:same')], $cache))->pushAll();
+    (new InventoryPusher($client, [pusherMakeCollector('composer', $withTitle(null), 'sha256:same')], $cache))->pushAll();
+    expect($pushCalls)->toHaveCount(1);
+
+    (new InventoryPusher($client, [pusherMakeCollector('composer', $withTitle('XSS in foo'), 'sha256:same')], $cache))->pushAll();
+    expect($pushCalls)->toHaveCount(2);
     unlink($cachePath);
 });

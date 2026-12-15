@@ -128,6 +128,8 @@ class InventoryPusher
                 'package_name'    => $f->packageName,
                 'package_version' => $f->packageVersion,
                 'severity'        => $f->severity,
+                'title'           => $f->title,
+                'cve_id'          => $f->cveId,
             ],
             $findings,
         );

@@ -9,6 +9,8 @@ class Finding
         public readonly string $packageVersion,
         public readonly string $advisoryId,
         public readonly string $severity,
+        public readonly ?string $title = null,
+        public readonly ?string $cveId = null,
     ) {}
 
     /**

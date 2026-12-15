@@ -238,3 +238,21 @@ it('uploadFiles does nothing when filePaths is empty', function (): void {
 
     expect($http->requests)->toBeEmpty();
 });
+
+test('push sends title and cve_id for each finding', function () {
+    $http = makeMockHttpClient([new Response(202, [], '')]);
+    $payload = new InventoryPayload(
+        [new Package('vendor/pkg', '1.0.0', 'composer', true)],
+        [
+            new \Kistn\Dto\Finding('vendor/pkg', '1.0.0', 'PKSA-0001', 'high', 'XSS in foo', 'CVE-2024-12345'),
+            new \Kistn\Dto\Finding('vendor/pkg', '1.0.0', 'PKSA-0002', 'low'),
+        ],
+    );
+    makeClient($http)->push(['composer' => $payload]);
+
+    $findings = json_decode((string) $http->requests[0]->getBody(), true)['ecosystems']['composer']['findings'];
+    expect($findings[0])->toMatchArray(['title' => 'XSS in foo', 'cve_id' => 'CVE-2024-12345'])
+        ->and($findings[1])->toHaveKeys(['title', 'cve_id'])
+        ->and($findings[1]['title'])->toBeNull()
+        ->and($findings[1]['cve_id'])->toBeNull();
+});

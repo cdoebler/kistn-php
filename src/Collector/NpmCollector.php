@@ -128,6 +128,8 @@ class NpmCollector implements CollectorInterface
                     packageVersion: $installedVersions[$resolvedName] ?? '*',
                     advisoryId: $advisoryId,
                     severity: Finding::normalizeSeverity($item['severity'] ?? $vuln['severity'] ?? null),
+                    // npm audit has no CVE field; the GHSA id is already the advisory id
+                    title: is_string($item['title'] ?? null) ? $item['title'] : null,
                 );
             }
         }

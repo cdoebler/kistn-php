@@ -63,7 +63,7 @@ test('NpmCollector parses findings from npm audit output', function () use ($fix
             'express' => [
                 'name' => 'express',
                 'severity' => 'high',
-                'via' => [['source' => 1234567, 'name' => 'express', 'url' => 'https://github.com/advisories/GHSA-rv95-896h-c2vc']],
+                'via' => [['source' => 1234567, 'name' => 'express', 'title' => 'Open redirect in express', 'url' => 'https://github.com/advisories/GHSA-rv95-896h-c2vc']],
                 'nodes' => ['node_modules/express'],
             ],
         ],
@@ -79,6 +79,8 @@ test('NpmCollector parses findings from npm audit output', function () use ($fix
     expect($payload->findings)->toHaveCount(1);
     expect($payload->findings[0]->severity)->toBe('high');
     expect($payload->findings[0]->packageVersion)->toBe('4.18.2');
+    expect($payload->findings[0]->title)->toBe('Open redirect in express');
+    expect($payload->findings[0]->cveId)->toBeNull();
 });
 
 test('NpmCollector reports only the vulnerable package, not packages that merely depend on it', function () use ($fixturesDir) {
@@ -149,6 +151,7 @@ test('NpmCollector falls back to * for packages not in lock file', function () u
     );
     $payload = $collector->collect();
     expect($payload->findings[0]->packageVersion)->toBe('*');
+    expect($payload->findings[0]->title)->toBeNull();
 });
 
 test('NpmCollector returns empty findings on audit binary failure', function () use ($fixturesDir) {
