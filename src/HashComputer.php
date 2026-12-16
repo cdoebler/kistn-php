@@ -9,16 +9,7 @@ class HashComputer
 {
     public function compute(InventoryPayload $payload): string
     {
-        $packages = array_map(
-            fn (Package $p): array => [
-                'name'      => $p->name,
-                'version'   => $p->version,
-                'is_direct' => $p->isDirect,
-                'is_dev'    => $p->isDev,
-                'depth'     => $p->depth,
-            ],
-            $payload->packages,
-        );
+        $packages = array_map(fn (Package $p): array => $p->toPayload(), $payload->packages);
 
         usort($packages, fn (array $a, array $b): int => strcmp($a['name'], $b['name']));
 

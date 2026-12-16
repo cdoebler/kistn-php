@@ -43,7 +43,7 @@ test('ComposerCollector parses findings from audit output', function () use ($fi
                 [
                     'advisoryId' => 'GHSA-xxxx-yyyy-zzzz',
                     'packageName' => 'guzzlehttp/guzzle',
-                    'affectedVersions' => '>=7.0,<7.8.1',
+                    'affectedVersions' => '>=7.0,<7.9.0|>=6.0,<6.5.9',
                     'severity' => 'high',
                     'title' => 'Cookie leak on cross-domain redirect',
                     'cve' => 'CVE-2024-12345',
@@ -61,9 +61,28 @@ test('ComposerCollector parses findings from audit output', function () use ($fi
     $payload = $collector->collect();
     expect($payload->findings)->toHaveCount(1);
     expect($payload->findings[0]->advisoryId)->toBe('GHSA-xxxx-yyyy-zzzz');
+    expect($payload->findings[0]->packageVersion)->toBe('7.8.1');
     expect($payload->findings[0]->severity)->toBe('high');
     expect($payload->findings[0]->title)->toBe('Cookie leak on cross-domain redirect');
     expect($payload->findings[0]->cveId)->toBe('CVE-2024-12345');
+});
+
+test('ComposerCollector reports unknown version for an advisory on a package missing from the inventory', function () use ($fixturesDir) {
+    $auditJson = json_encode([
+        'advisories' => [
+            'other/pkg' => [
+                ['advisoryId' => 'PKSA-yyyy', 'packageName' => 'other/pkg', 'affectedVersions' => '<2.0.0', 'severity' => 'low'],
+            ],
+        ],
+    ]);
+
+    $collector = new ComposerCollector(
+        lockFilePath: $fixturesDir . '/composer.lock.json',
+        composerJsonPath: $fixturesDir . '/composer.json',
+        runner: makeProcessRunner($auditJson, 1),
+    );
+
+    expect($collector->collect()->findings[0]->packageVersion)->toBe('unknown');
 });
 
 test('ComposerCollector maps a missing severity to one the server accepts', function () use ($fixturesDir) {

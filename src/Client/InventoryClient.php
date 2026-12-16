@@ -63,17 +63,7 @@ class InventoryClient implements InventoryClientInterface
 
         foreach ($payloads as $ecosystem => $payload) {
             $ecosystems[$ecosystem] = [
-                'packages' => array_map(
-                    fn (Package $p): array => [
-                        'name'              => $p->name,
-                        'version'           => $p->version,
-                        'is_direct'         => $p->isDirect,
-                        'is_dev'            => $p->isDev,
-                        'depth'             => $p->depth,
-                        'available_version' => $p->availableVersion,
-                    ],
-                    $payload->packages,
-                ),
+                'packages' => array_map(fn (Package $p): array => $p->toPayload(), $payload->packages),
                 'findings' => array_map(
                     fn (Finding $f): array => [
                         'package_name'    => $f->packageName,

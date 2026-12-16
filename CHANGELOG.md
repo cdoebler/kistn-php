@@ -11,6 +11,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Changed
 - `title` and `cve_id` are part of the findings hash: every installation pushes once after upgrading, which fills in titles for findings already on the server.
 
+### Fixed
+- An unchanged inventory is no longer pushed (and its files no longer uploaded) on every run: the content hash now covers the same package fields the server hashes, including `available_version`.
+- Composer findings carry the installed package version instead of a version taken from the advisory's affected range, so the server matches them to the project's packages.
+
 ## [0.1.0] - 2026-10-03
 
 ### Added

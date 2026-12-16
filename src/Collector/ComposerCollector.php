@@ -30,7 +30,7 @@ class ComposerCollector implements CollectorInterface
             return null;
         }
 
-        $findings = $this->runAudit();
+        $findings = $this->runAudit($payload->packages);
         $outdated = $this->runOutdated();
         $packages = $this->attachAvailableVersions($payload->packages, $outdated);
 
@@ -84,8 +84,11 @@ class ComposerCollector implements CollectorInterface
         return $files;
     }
 
-    /** @return Finding[] */
-    private function runAudit(): array
+    /**
+     * @param  Package[]  $packages
+     * @return Finding[]
+     */
+    private function runAudit(array $packages): array
     {
         $result = $this->runner->run('composer audit --format=json --no-interaction');
 
@@ -93,6 +96,12 @@ class ComposerCollector implements CollectorInterface
 
         if (! is_array($data) || ! isset($data['advisories']) || ! is_array($data['advisories'])) {
             return [];
+        }
+
+        $installedVersions = [];
+
+        foreach ($packages as $package) {
+            $installedVersions[$package->name] = $package->version;
         }
 
         $findings = [];
@@ -103,11 +112,10 @@ class ComposerCollector implements CollectorInterface
         foreach ($advisoriesByPackage as $packageName => $advisories) {
             foreach ($advisories as $advisory) {
                 $advisoryPackageName = is_string($advisory['packageName'] ?? null) ? $advisory['packageName'] : $packageName;
-                $affectedVersions = is_string($advisory['affectedVersions'] ?? null) ? $advisory['affectedVersions'] : '';
                 $advisoryId = is_string($advisory['advisoryId'] ?? null) ? $advisory['advisoryId'] : '';
                 $findings[] = new Finding(
                     packageName: $advisoryPackageName,
-                    packageVersion: $this->resolveAffectedVersion($affectedVersions) ?: 'unknown',
+                    packageVersion: $installedVersions[$advisoryPackageName] ?? 'unknown',
                     advisoryId: $advisoryId,
                     severity: Finding::normalizeSeverity($advisory['severity'] ?? null),
                     title: is_string($advisory['title'] ?? null) ? $advisory['title'] : null,
@@ -117,16 +125,6 @@ class ComposerCollector implements CollectorInterface
         }
 
         return $findings;
-    }
-
-    private function resolveAffectedVersion(string $affectedVersions): string
-    {
-        // Extract upper bound from constraint like ">=7.0,<7.8.1" as the pinned affected version
-        if (preg_match('/<([^\s,>]+)/', $affectedVersions, $matches)) {
-            return $matches[1];
-        }
-
-        return $affectedVersions;
     }
 
     /** @return array<string, string> Map of package name → latest version */
