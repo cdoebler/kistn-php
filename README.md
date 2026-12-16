@@ -10,6 +10,14 @@ composer require kistn/php-client
 
 Requires a PSR-18 HTTP client (e.g. `guzzlehttp/guzzle`) and PSR-17 factory.
 
+### Upgrading from 0.1
+
+`composer update` keeps a `^0.1` constraint on 0.1.x. Move to 0.2 explicitly:
+
+```bash
+composer require kistn/php-client:^0.2
+```
+
 ## Usage
 
 ### Standalone
